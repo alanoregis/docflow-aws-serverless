@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocFlow — Portal Inteligente de Documentos | Cloud One</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+      --blue: #3b82f6;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: #0b1120;
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 18px;
+    }
+    .badge {
+      font-size: 12px;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    main {
+      max-width: 980px;
+      width: 100%;
+      margin: 32px auto;
+      padding: 0 20px;
+      flex: 1;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    h2 { margin-top: 0; font-size: 20px; }
+    p.sub { color: var(--muted); font-size: 14px; margin-top: -8px; margin-bottom: 18px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; margin-top: 12px; }
+    input[type="text"], input[type="password"], input[type="file"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 14px;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+      margin-top: 14px;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: #334155; }
+    button.secondary:hover { background: #475569; }
+    button.blue { background: var(--blue); margin-top: 0; padding: 6px 12px; font-size: 13px; }
+    button.danger { background: var(--red); margin-top: 0; }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .status {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: none;
+      word-break: break-all;
+    }
+    .status.ok { display: block; background: rgba(34, 197, 94, 0.12); border: 1px solid var(--green); color: #86efac; }
+    .status.err { display: block; background: rgba(239, 68, 68, 0.12); border: 1px solid var(--red); color: #fca5a5; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    .hidden { display: none; }
+    footer { text-align: center; padding: 18px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">DocFlow</div>
+      <div>
+        <strong>Gestão Inteligente de Documentos para IA</strong><br />
+        <span style="font-size: 12px; color: var(--muted);">Arquitetura Serverless AWS • Consultoria Cloud One</span>
+      </div>
+    </div>
+    <div id="user-bar" class="row hidden">
+      <span class="badge">🔐 Cognito JWT: <strong id="logged-user"></strong></span>
+      <button class="secondary" style="margin-top:0; padding:6px 12px;" onclick="sair()">Sair</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- TELA DE LOGIN COGNITO -->
+    <section id="login-section" class="card" style="max-width: 460px; margin: 40px auto;">
+      <h2>Acesso Seguro (Amazon Cognito)</h2>
+      <p class="sub">Entre com sua conta da DocFlow para enviar e consultar seus documentos privados.</p>
+
+      <label for="username">Usuário</label>
+      <input type="text" id="username" placeholder="Ex: usuario-123" value="usuario-123" />
+
+      <label for="password">Senha</label>
+      <input type="password" id="password" placeholder="Sua senha" />
+
+      <div class="row">
+        <button onclick="fazerLogin()">Entrar com Cognito</button>
+      </div>
+      <div id="login-status" class="status"></div>
+    </section>
+
+    <!-- PAINEL LOGADO -->
+    <section id="app-section" class="hidden">
+      <div class="grid">
+        <!-- UPLOAD -->
+        <div class="card">
+          <h2>📤 Enviar Documento (POST)</h2>
+          <p class="sub">Envia PDF ou imagem via API Gateway + Lambda para o seu prefixo exclusivo no S3.</p>
+          <label for="file-input">Selecione um arquivo (.pdf, .png, .jpg até 5 MB)</label>
+          <input type="file" id="file-input" accept=".pdf,.png,.jpg,.jpeg" />
+          <button onclick="enviarDocumento()">Enviar para S3</button>
+          <div id="upload-status" class="status"></div>
+        </div>
+
+        <!-- PROVA DE ISOLAMENTO -->
+        <div class="card">
+          <h2>🛡️ Auditoria & Isolamento</h2>
+          <p class="sub">Todos os envios e consultas são autenticados via JWT e registrados no Amazon DynamoDB.</p>
+          <p style="font-size: 13px; color: var(--muted); line-height: 1.5;">
+            • <strong>Prefixo ativo:</strong> <code id="prefixo-ativo"></code><br />
+            • <strong>Bucket privado:</strong> Block Public Access (4/4)<br />
+            • <strong>Acesso:</strong> Somente via Presigned URL (300s)<br />
+            • <strong>Lifecycle:</strong> Glacier Deep Archive após 365 dias
+          </p>
+          <button class="secondary" onclick="testarAcessoCruzado()">Testar invasão em outra pasta (Demo)</button>
+          <div id="sec-status" class="status"></div>
+        </div>
+      </div>
+
+      <!-- LISTAGEM -->
+      <div class="card">
+        <div class="row" style="justify-content: space-between;">
+          <div>
+            <h2 style="margin-bottom: 4px;">📁 Meus Documentos</h2>
+            <p class="sub" style="margin-bottom: 0;">Arquivos armazenados exclusivamente no seu prefixo S3.</p>
+          </div>
+          <button class="secondary" style="margin-top:0;" onclick="listarDocumentos()">🔄 Atualizar lista</button>
+        </div>
+
+        <div id="list-status" class="status"></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Arquivo</th>
+              <th>Tamanho</th>
+              <th>Última Modificação</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody id="docs-tbody">
+            <tr><td colspan="4" style="color: var(--muted);">Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    DocFlow © 2026 • Plataforma Inteligente de Documentos para IA • Arquitetura Cloud One
+  </footer>
+
+  <script>
+    const COGNITO_ENDPOINT = "https://cognito-idp.us-east-1.amazonaws.com/";
+    const CLIENT_ID = "SEU_COGNITO_APP_CLIENT_ID";
+    const API_URL = "https://SEU_API_ID.execute-api.us-east-1.amazonaws.com/prod/documentos";
+
+    let idToken = "";
+    let currentUser = "";
+
+    function showStatus(elId, ok, msg) {
+      const el = document.getElementById(elId);
+      el.className = "status " + (ok ? "ok" : "err");
+      el.innerHTML = msg;
+    }
+
+    async function fazerLogin() {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+      if (!username || !password) {
+        return showStatus("login-status", false, "Preencha usuário e senha.");
+      }
+
+      try {
+        const res = await fetch(COGNITO_ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-amz-json-1.1",
+            "X-Amz-Target": "AWSCognitoIdentityProviderService.InitiateAuth",
+          },
+          body: JSON.stringify({
+            AuthFlow: "USER_PASSWORD_AUTH",
+            ClientId: CLIENT_ID,
+            AuthParameters: { USERNAME: username, PASSWORD: password },
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          return showStatus("login-status", false, data.message || "Falha ao autenticar no Cognito.");
+        }
+
+        idToken = data.AuthenticationResult.IdToken;
+        currentUser = username;
+
+        document.getElementById("login-section").classList.add("hidden");
+        document.getElementById("app-section").classList.remove("hidden");
+        document.getElementById("user-bar").classList.remove("hidden");
+        document.getElementById("logged-user").textContent = currentUser;
+        document.getElementById("prefixo-ativo").textContent = currentUser + "/";
+
+        listarDocumentos();
+      } catch (err) {
+        showStatus("login-status", false, "Erro de conexão com Cognito: " + err.message);
+      }
+    }
+
+    function sair() {
+      idToken = "";
+      currentUser = "";
+      document.getElementById("app-section").classList.add("hidden");
+      document.getElementById("user-bar").classList.add("hidden");
+      document.getElementById("login-section").classList.remove("hidden");
+      document.getElementById("password").value = "";
+    }
+
+    async function listarDocumentos() {
+      const tbody = document.getElementById("docs-tbody");
+      tbody.innerHTML = '<tr><td colspan="4" style="color: var(--muted);">Consultando API Gateway...</td></tr>';
+
+      try {
+        const res = await fetch(`${API_URL}?user_id=${encodeURIComponent(currentUser)}`, {
+          headers: { Authorization: idToken },
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          tbody.innerHTML = "";
+          return showStatus("list-status", false, data.erro || data.message || "Erro ao listar.");
+        }
+
+        const arquivos = data.arquivos || [];
+        if (arquivos.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" style="color: var(--muted);">Nenhum arquivo encontrado neste prefixo.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = arquivos
+          .map((item) => {
+            const kb = (item.tamanho_bytes / 1024).toFixed(1) + " KB";
+            const dt = new Date(item.ultima_modificacao).toLocaleString("pt-BR");
+            const safeName = item.arquivo.replace(/'/g, "\\'");
+            return `
+              <tr>
+                <td><strong>${item.arquivo}</strong></td>
+                <td>${kb}</td>
+                <td>${dt}</td>
+                <td><button class="blue" onclick="abrirDocumento('${safeName}')">🔗 Abrir (Presigned URL)</button></td>
+              </tr>`;
+          })
+          .join("");
+      } catch (err) {
+        showStatus("list-status", false, "Erro na API: " + err.message);
+      }
+    }
+
+    async function abrirDocumento(fileName) {
+      try {
+        const res = await fetch(
+          `${API_URL}?user_id=${encodeURIComponent(currentUser)}&file_name=${encodeURIComponent(fileName)}`,
+          { headers: { Authorization: idToken } }
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          return showStatus("list-status", false, data.erro || "Erro ao gerar URL assinada.");
+        }
+        showStatus(
+          "list-status",
+          true,
+          `URL assinada gerada (expira em ${data.expira_em_segundos}s)! <a href="${data.url_assinada}" target="_blank" style="color:#fff; text-decoration:underline;">Clique aqui se não abrir automaticamente</a>`
+        );
+        window.open(data.url_assinada, "_blank");
+      } catch (err) {
+        showStatus("list-status", false, "Erro: " + err.message);
+      }
+    }
+
+    function enviarDocumento() {
+      const input = document.getElementById("file-input");
+      const file = input.files[0];
+      if (!file) return showStatus("upload-status", false, "Selecione um arquivo primeiro.");
+      if (file.size > 5 * 1024 * 1024) return showStatus("upload-status", false, "Arquivo maior que 5 MB.");
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const base64 = reader.result.split(",")[1];
+        try {
+          const res = await fetch(API_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: idToken,
+            },
+            body: JSON.stringify({
+              user_id: currentUser,
+              file_name: file.name,
+              file_content: base64,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            return showStatus("upload-status", false, data.erro || data.message || "Erro no upload.");
+          }
+          showStatus("upload-status", true, `✅ ${data.mensagem} Salvo em <code>${data.caminho_s3}</code>`);
+          input.value = "";
+          listarDocumentos();
+        } catch (err) {
+          showStatus("upload-status", false, "Erro ao enviar: " + err.message);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function testarAcessoCruzado() {
+      const outroArquivo = "Guia do Projeto TCC.pdf";
+      try {
+        const res = await fetch(
+          `${API_URL}?user_id=${encodeURIComponent(currentUser)}&file_name=${encodeURIComponent(outroArquivo)}`,
+          { headers: { Authorization: idToken } }
+        );
+        const data = await res.json();
+        showStatus(
+          "sec-status",
+          res.status === 404,
+          `HTTP ${res.status}: ${data.erro || JSON.stringify(data)}`
+        );
+      } catch (err) {
+        showStatus("sec-status", false, "Erro: " + err.message);
+      }
+    }
+  </script>
+</body>
+</html>

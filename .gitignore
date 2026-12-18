@@ -1,0 +1,18 @@
+# Ambiente e credenciais locais
+.env
+*.pem
+*.key
+*.csv
+credentials*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Sistema / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+*.tmp
